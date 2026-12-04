@@ -8,14 +8,100 @@ It forces you to write `equals`/`hashCode` on a real class (sightings get dedupl
 
 ## Steps
 
-1. **Set up.** Maven project, Java 21, `src/main/java/nyc/survey/`. Add a `main` method that does nothing yet — you'll skip it later for tests.
-2. **Model.** `record Sighting(String species, String borough, BigDecimal latitude, BigDecimal longitude, int count)` — records give you `equals`/`hashCode`/`toString` free, but write them by hand once in a scratch class first so you feel what the record is saving you.
-3. **Parse.** Read the CSV with `Files.readAllLines`, split each line with `Pattern.compile(",\\s*")`, and fall back to `StringTokenizer` for the lines with ragged spacing. Skip blank lines using `isBlank`.
-4. **Clean.** `strip` every field, reject rows with a blank species, and collect rejected rows into a `List<String>` instead of throwing.
-5. **Aggregate.** Count sightings per species into a `Map<String, Integer>` using `merge`. Count per borough into a `TreeMap` so output is sorted.
-6. **Report.** Build the summary with `StringBuilder` for the header, `StringJoiner` for the per-borough lines with a `" | "` delimiter, and `Collectors.joining` for the species list. Format coordinates with `BigDecimal.setScale(4, RoundingMode.HALF_UP)`.
-7. **Concurrency finale.** Write a test that hits a plain `HashMap` with 8 threads doing 10,000 `put`s and shows it losing entries or throwing; repeat with `ConcurrentHashMap` and show it's correct.
-8. **Tests.** JUnit 5: one test per step, plus the `equals`/`hashCode` contract test (two identical sightings are equal, same hash).
+### 1. Set up the project
+
+Create the Maven project with groupId `nyc.survey`, artifactId `field-survey-log`, version `1.0-SNAPSHOT`, and Java 21. You should end up with this layout:
+
+    src/main/java/nyc/survey/
+    src/main/resources/
+    src/test/java/nyc/survey/
+
+Add a `Main` class with a `public static void main(String[] args)` that prints nothing and does nothing yet. Run `mvn test` once to confirm the build works — it will report no tests to run, which is the correct result at this stage.
+
+### 2. Model a single sighting
+
+Create `nyc.survey.model.Sighting` as a record with five components:
+
+    public record Sighting(
+        String species,
+        String borough,
+        BigDecimal latitude,
+        BigDecimal longitude,
+        int count
+    ) {}
+
+Before you rely on the record, write a throwaway class `SightingManual` that holds the same five fields with a constructor, `equals`, `hashCode` and `toString` written by hand. Then delete it. The point is to feel what the record is generating for you — in particular that `equals` compares every component and `hashCode` is consistent with it.
+
+**Check:** two `Sighting` objects built from identical values are `equals`, and have the same `hashCode`.
+
+### 3. Parse the CSV
+
+Create `nyc.survey.parse.CsvParser` with a method `List<Sighting> parse(List<String> lines)`.
+
+Read the file with `Files.readAllLines(Path.of(...))` and pass the lines in — keeping file I/O out of the parser makes it testable without touching disk.
+
+For each line:
+
+- Skip it if `line.isBlank()`.
+- Skip the header row (the first non-blank line).
+- Split with `Pattern.compile(",\\s*").split(line)` as the primary path.
+- For lines where that produces fewer fields than expected, fall back to `StringTokenizer` with `,` as the delimiter and strip each token.
+
+**Check:** your sample file with the padded row parses to the same values as the clean row.
+
+### 4. Clean and validate
+
+Still inside the parser, or in a small `SightingValidator` if it gets long:
+
+- `strip()` every string field.
+- Reject any row whose species is blank after stripping.
+- Reject any row whose latitude or longitude won't parse as `BigDecimal` — catch `NumberFormatException` and record the row rather than letting it propagate.
+- Collect every rejected row into a `List<String>` and return it alongside the good sightings. A small `ParseResult` record holding both lists is the clean way to do this.
+
+**Check:** a file with one blank-species row and one bad-coordinate row produces two rejections and still returns the valid sightings.
+
+### 5. Aggregate
+
+Create `nyc.survey.report.SurveyAggregator` with two methods:
+
+- `Map<String, Integer> countBySpecies(List<Sighting> sightings)` — use `map.merge(species, count, Integer::sum)`.
+- `Map<String, Integer> countByBorough(List<Sighting> sightings)` — same idea, but into a `TreeMap` so the output is sorted by borough name.
+
+Deduplicate first by putting the sightings into a `LinkedHashSet` if you want stable ordering, or a plain `HashSet` if you don't care.
+
+**Check:** the duplicate rows in the sample file don't inflate either count.
+
+### 6. Build the report
+
+Create `nyc.survey.report.SummaryReport` with a method `String render(...)` that returns the whole summary as one string.
+
+- Use a `StringBuilder` for the header block: total sightings, distinct species, rejected row count.
+- Use a `StringJoiner` with `" | "` as the delimiter for each per-borough line.
+- Use `Collectors.joining(", ")` for the species list on each line.
+- Format coordinates with `setScale(4, RoundingMode.HALF_UP)` before printing them.
+
+**Check:** running the report twice on the same input gives byte-identical output.
+
+### 7. Demonstrate the concurrency problem
+
+Create `nyc.survey.concurrent.ConcurrentCounter` with two methods that both do the same job — count 80,000 increments keyed by species — one using `HashMap` and one using `ConcurrentHashMap`.
+
+In a test, run each across 8 threads with 10,000 increments per thread. Assert that the `HashMap` version comes up short (or throws), and that the `ConcurrentHashMap` version totals exactly 80,000.
+
+If the `HashMap` run happens to pass, raise the thread count or the iteration count until it fails reliably — the failure is the lesson, and it's timing-dependent.
+
+### 8. Write the tests
+
+Under `src/test/java/nyc/survey/`, mirroring the main packages:
+
+- `SightingTest` — the `equals`/`hashCode` contract.
+- `CsvParserTest` — clean rows, padded rows, blank lines, blank species, bad coordinates, quoted fields containing commas.
+- `SurveyAggregatorTest` — dedup, per-species counts, borough sort order.
+- `SummaryReportTest` — exact expected output string, and determinism across two runs.
+- `ConcurrentCounterTest` — the step 7 demonstration.
+
+Aim for at least ten test methods total. None of them should call `main`.
+
 
 ## Acceptance criteria
 
