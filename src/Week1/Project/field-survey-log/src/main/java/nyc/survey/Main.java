@@ -5,8 +5,8 @@ import java.util.List;
 import java.util.Map;
 
 import nyc.survey.model.Sighting;
-import nyc.survey.model.SurverAggregator;
 import nyc.survey.parse.CsvParser;
+import nyc.survey.report.SurverAggregator;
 
 public class Main {
     public static void main(String[] args) throws IOException {
