@@ -6,8 +6,8 @@ import java.util.Map;
 
 import nyc.survey.model.Sighting;
 import nyc.survey.parse.CsvParser;
-import nyc.survey.report.SummaryReport;
 import nyc.survey.report.SurverAggregator;
+import nyc.survey.report.SummaryReport;
 
 public class Main {
     public static void main(String[] args) throws IOException {

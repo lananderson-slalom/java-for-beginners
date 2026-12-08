@@ -1,1 +1,6 @@
-/Users/lananderson/Documents/dev/JavaBasicsMsft/javabasics/src/Week1/nycecologyproject/field-survey-log/src/main/java/nyc/survey/Main.java
+/Users/lananderson/Documents/dev/JavaBasicsMsft/javabasics/src/Week1/Project/field-survey-log/src/main/java/nyc/survey/Main.java
+/Users/lananderson/Documents/dev/JavaBasicsMsft/javabasics/src/Week1/Project/field-survey-log/src/main/java/nyc/survey/model/ParseResult.java
+/Users/lananderson/Documents/dev/JavaBasicsMsft/javabasics/src/Week1/Project/field-survey-log/src/main/java/nyc/survey/model/Sighting.java
+/Users/lananderson/Documents/dev/JavaBasicsMsft/javabasics/src/Week1/Project/field-survey-log/src/main/java/nyc/survey/parse/CsvParser.java
+/Users/lananderson/Documents/dev/JavaBasicsMsft/javabasics/src/Week1/Project/field-survey-log/src/main/java/nyc/survey/report/SummaryReport.java
+/Users/lananderson/Documents/dev/JavaBasicsMsft/javabasics/src/Week1/Project/field-survey-log/src/main/java/nyc/survey/report/SurverAggregator.java
