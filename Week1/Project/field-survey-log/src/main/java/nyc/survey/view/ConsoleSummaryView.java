@@ -1,26 +1,31 @@
-package nyc.survey.report;
+package nyc.survey.view;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.*;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.StringJoiner;
+import java.util.TreeMap;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import nyc.survey.model.ParseResult;
 import nyc.survey.model.Sighting;
 
-public class SummaryReport {
-
-    public static String render(List<Sighting> sightings, int rejectedRows) {
+public class ConsoleSummaryView {
+    public static String render(ParseResult sightings, int rejectedRows) {
 
         // 1. Header block — StringBuilder
         StringBuilder header = new StringBuilder();
         header.append("NYC Ecology Field-Survey Log\n");
-        header.append("Total Sightings: ").append(sightings.size()).append("\n");
-        header.append("Distinct Species: ")
-                .append(sightings.stream().map(Sighting::species).collect(Collectors.toSet()).size()).append("\n");
+        // header.append("Total Sightings:
+        // ").append(sightings.goodSightings().size()).append("\n");
+        // header.append("Distinct Species: ")
+        // .append(sightings.stream().map(Sighting::species).collect(Collectors.toSet()).size()).append("\n");
 
         // 2. Group by borough, sorted so output is stable across runs
-        Map<String, List<Sighting>> byBorough = sightings.stream()
+        Map<String, List<Sighting>> byBorough = Arrays.stream(sightings.goodSightings())
                 .collect(Collectors.groupingBy(Sighting::borough, TreeMap::new, Collectors.toList()));
 
         // 3. One StringJoiner per borough line
